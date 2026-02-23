@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<meta name="theme-color" content="#020818">
+<meta name="description" content="Quantum Flux — Station Omega: A real quantum computing simulator game with complex-number physics, T₁/T₂ noise models, Bell states, and the Deutsch-Jozsa algorithm.">
+<title>Quantum Flux — Station Omega v5</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&family=Exo+2:ital,wght@0,300;0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<div id="loading">
+  <div class="ll">QUANTUM FLUX<br><span style="font-size:.5em;letter-spacing:8px;display:block;margin-top:2px;">STATION OMEGA</span></div>
+  <div class="lb"><div class="lf"></div></div>
+  <div class="ls" id="ls">INITIALIZING QUANTUM ENGINE v5...</div>
+</div>
+
+<canvas id="stars"></canvas>
+<div class="app">
+
+<nav>
+  <div class="logo">QUANTUM FLUX <small>STATION OMEGA — v5.0 <span class="v5-badge">UPGRADED</span></small></div>
+  <div class="nav-tabs">
+    <button class="ntab active" data-screen="campaign" onclick="showScreen('campaign')">CAMPAIGN</button>
+    <button class="ntab" data-screen="sandbox" onclick="showScreen('sandbox')">SANDBOX</button>
+    <button class="ntab" data-screen="leaderboard" onclick="showScreen('leaderboard')">SCORES</button>
+    <button class="ntab" data-screen="glossary" onclick="showScreen('glossary')">CODEX</button>
+  </div>
+  <div class="nav-right">
+    <div class="streak-badge" id="streak-badge" style="display:none;">🔥 <span class="streak-num" id="streak-num">0</span></div>
+    <div class="ecells" id="ecells"></div>
+  </div>
+</nav>
+
+<!-- CAMPAIGN -->
+<div id="sc-campaign" class="screen active">
+  <div class="camp-wrap fu">
+    <div class="sec-tag">MISSION SELECT</div>
+    <div class="pg-title">Quantum Submarine Omega</div>
+    <p class="pg-sub">Apply the right quantum gates before the reactor fails. Earn stars by solving optimally. Real complex-number physics.</p>
+    <div class="stats-row">
+      <div class="stat-chip">TOTAL STARS<span id="stat-stars">★ 0</span></div>
+      <div class="stat-chip">MISSIONS DONE<span id="stat-done">0 / 9</span></div>
+      <div class="stat-chip">BEST STREAK<span id="stat-streak">0 🔥</span></div>
+      <div class="stat-chip">HIGH SCORE<span id="stat-score">0</span></div>
+    </div>
+    <div class="daily-banner" id="daily-banner">
+      <div>
+        <div class="daily-info">⚡ DAILY CHALLENGE</div>
+        <div class="daily-title" id="daily-title">Loading...</div>
+        <div class="daily-countdown" id="daily-countdown"></div>
+      </div>
+      <button class="btn-daily" id="daily-btn" onclick="startDailyChallenge()">ENGAGE →</button>
+    </div>
+    <div class="lvl-grid" id="lvl-grid"></div>
+  </div>
+</div>
+
+<!-- PLAY -->
+<div id="sc-play" class="screen">
+  <div class="play-grid">
+    <div class="col play-left">
+      <div class="panel"><div class="ptitle">◈ MISSION BRIEF</div><div class="mis" id="mis-text"></div>
+        <div class="tgt-display"><span style="font-size:.57rem;color:var(--dim);font-family:'Share Tech Mono';display:block;margin-bottom:3px;">TARGET STATE</span><span id="tgt-lbl"></span></div>
+        <div class="star-challenges" id="star-chal"></div>
+      </div>
+      <div class="panel"><div class="ptitle">⏱ REACTOR TIMER</div><div class="timer ok" id="timer-el">2:00</div>
+        <div class="noise-wrap" id="noise-wrap" style="display:none;">
+          <div class="noise-bar-track"><div class="noise-bar-fill" id="noise-bar" style="width:0%"></div></div>
+          <div class="noise-label"><span>COHERENCE</span><span id="noise-pct">100%</span></div>
+          <div class="noise-types">
+            <span class="noise-chip nc-t1" id="nc-t1">T₁ RELAX</span>
+            <span class="noise-chip nc-t2" id="nc-t2">T₂ DEPHASE</span>
+          </div>
+        </div>
+      </div>
+      <div class="panel" id="cells-panel" style="display:none;"><div class="ptitle">⚡ ENERGY CELLS</div><div class="cells-left">GATES REMAINING<span id="cells-left">0</span></div></div>
+      <div class="panel"><div class="ptitle">📊 SCORE</div><div id="score-display"></div></div>
+    </div>
+    <div class="col play-center">
+      <div class="panel" style="text-align:center;" id="bloch-panel"><div class="ptitle">◉ QUANTUM COMPASS — BLOCH SPHERE</div><canvas id="bloch-cv" width="238" height="238"></canvas><div class="slbl" id="state-lbl">|0⟩</div>
+        <div class="bloch-coords" id="bloch-coords"><span>x: <span>0.000</span></span><span>y: <span>0.000</span></span><span>z: <span>1.000</span></span></div>
+        <div id="ent-banner" class="ent-banner" style="display:none;">⚡ ENTANGLED — 2-QUBIT STATE ACTIVE</div>
+      </div>
+      <div class="panel"><div class="ptitle">⟶ QUANTUM CIRCUIT</div><canvas id="cir-cv" class="cvc" height="86"></canvas>
+        <div class="cbtns">
+          <button class="btn btn-run" onclick="runCircuit()">▶ OBSERVE</button>
+          <button class="btn btn-clear" onclick="clearCircuit()">✕ RESET</button>
+          <button class="btn btn-undo" onclick="undoGate()">↩ UNDO</button>
+          <button class="btn btn-hint" onclick="showHint()" id="hint-btn">💡 HINT</button>
+          <button class="btn btn-back" onclick="showScreen('campaign')">← MAP</button>
+        </div>
+      </div>
+      <div class="panel"><div class="ptitle">📡 SYSTEM LOG</div><div class="log" id="play-log"></div></div>
+    </div>
+    <div class="col play-right">
+      <div class="panel"><div class="ptitle">⬡ GATE INTERFACE</div><div class="gate-grid" id="play-gates"></div><div class="gate-hint" id="gate-hint">Hover a gate to learn what it does.</div></div>
+      <div class="panel"><div class="ptitle">∿ STATE VECTOR</div><div id="play-sv"></div><div class="prob-big" id="prob-big" style="color:var(--cyan)">—</div><div class="prob-lbl">SUCCESS PROBABILITY</div>
+        <div class="dm-toggle">
+          <input type="checkbox" id="dm-toggle-play" onchange="toggleDM('play')">
+          <label for="dm-toggle-play">ρ DENSITY MATRIX</label>
+        </div>
+        <div class="dm-panel" id="dm-panel-play">
+          <div class="dm-grid" id="dm-grid-play"></div>
+          <div class="purity-display"><span class="pval" id="purity-play">—</span><div class="pdesc">Purity Tr(ρ²) — 1.0 = pure, 0.5 = mixed</div></div>
+        </div>
+      </div>
+      <div class="panel" id="chaos-panel" style="display:none;"><div class="ptitle">☢ QUANTUM CHAOS</div><div style="font-size:.73rem;color:var(--dim);margin-bottom:5px;">Wavefunction collapsing...</div><div class="chaos-track"><div class="chaos-fill" id="chaos-fill" style="width:0%"></div></div><div class="chaos-res" id="chaos-res"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- SANDBOX -->
+<div id="sc-sandbox" class="screen">
+  <div class="sb-grid fu">
+    <div class="col">
+      <div class="panel"><div class="ptitle">⬡ GATE INTERFACE</div><div class="gate-grid" id="sb-gates"></div><div class="gate-hint" id="sb-gate-hint">Select any gate to experiment freely.</div></div>
+      <div class="panel"><div class="ptitle">⟶ CIRCUIT</div><canvas id="sb-cir-cv" class="cvc" height="86"></canvas>
+        <div class="cbtns">
+          <button class="btn btn-run" onclick="sbRun()">▶ RUN</button>
+          <button class="btn btn-undo" onclick="sbUndo()">↩ UNDO</button>
+          <button class="btn btn-clear" onclick="sbClear()">✕ CLEAR</button>
+        </div>
+        <div class="sb-history" id="sb-history">Circuit: —</div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="panel" style="text-align:center;"><div class="ptitle">◉ QUANTUM COMPASS</div><canvas id="sb-bloch-cv" width="278" height="278"></canvas><div class="slbl" id="sb-state-lbl">|0⟩</div>
+        <div class="bloch-coords" id="sb-bloch-coords"><span>x: <span>0.000</span></span><span>y: <span>0.000</span></span><span>z: <span>1.000</span></span></div>
+        <div id="sb-ent-banner" class="ent-banner" style="display:none;">🔔 BELL STATE |Φ+⟩ DETECTED!</div>
+      </div>
+      <div class="panel"><div class="ptitle">🐍 QISKIT EXPORT</div><pre class="qk" id="qk-out"></pre></div>
+    </div>
+    <div class="col">
+      <div class="panel"><div class="ptitle">∿ STATE VECTOR</div><div id="sb-sv"></div></div>
+      <div class="panel"><div class="ptitle">📊 AMPLITUDE TABLE</div><div class="amp-tbl" id="sb-amps"></div></div>
+      <div class="panel">
+        <div class="ptitle">ρ DENSITY MATRIX</div>
+        <div class="dm-grid" id="dm-grid-sb" style="margin-bottom:8px;"></div>
+        <div class="purity-display"><span class="pval" id="purity-sb">—</span><div class="pdesc">Purity Tr(ρ²)</div></div>
+        <div style="font-size:.65rem;color:var(--dim);margin-top:5px;" id="sb-global-phase">Global phase: —</div>
+      </div>
+      <div class="panel"><div class="ptitle">📖 GATE EXPLAINER</div><div id="sb-explain" style="font-size:.81rem;line-height:1.65;">Apply a gate to see its full explanation.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- LEADERBOARD -->
+<div id="sc-leaderboard" class="screen">
+  <div class="lb-wrap fu">
+    <div class="sec-tag">HALL OF FAME</div>
+    <div class="pg-title">Score Rankings</div>
+    <p class="pg-sub" style="margin-bottom:22px;">Earn stars by solving puzzles optimally — fewer gates, faster time, first try.</p>
+    <div id="lb-content"></div>
+  </div>
+</div>
+
+<!-- GLOSSARY / CODEX -->
+<div id="sc-glossary" class="screen">
+  <div class="glos-wrap fu">
+    <div class="sec-tag">QUANTUM CODEX</div>
+    <div class="pg-title">Gate Reference Manual</div>
+    <p class="pg-sub">Every gate is a rotation. These are the exact unitary matrices powering this simulator.</p>
+    <div id="glos-content"></div>
+  </div>
+</div>
+
+</div><!-- .app -->
+
+<!-- RESULT OVERLAY -->
+<div id="overlay">
+  <div class="ov-icon" id="ov-icon"></div>
+  <div class="ov-title" id="ov-title"></div>
+  <div class="ov-sub" id="ov-sub"></div>
+  <div class="ov-stars" id="ov-stars"></div>
+  <div class="ov-score-box" id="ov-score-box"></div>
+  <div class="ov-btns">
+    <button class="btn btn-run" id="ov-next" onclick="nextLevel()">NEXT MISSION →</button>
+    <button class="btn btn-clear" onclick="retryLevel()">↺ RETRY</button>
+    <button class="btn btn-back" onclick="document.getElementById('overlay').classList.remove('show');document.body.style.overflow='';showScreen('campaign')">⟵ MAP</button>
+  </div>
+</div>
+
+<div id="hint-popup"></div>
+
+<!-- Loading animation inline (runs before JS loads) -->
+<script>
+const lmsgs=['INITIALIZING QUANTUM ENGINE v5...','LOADING GATE MATRICES...','CALIBRATING BLOCH SPHERE...','LOADING T₁/T₂ NOISE MODELS...','PREPARING DEUTSCH-JOZSA ORACLE...','STATION OMEGA v5 ONLINE.'];
+let lmi=0;const lel=document.getElementById('ls');
+const llp=setInterval(()=>{lmi++;if(lmi>=lmsgs.length){clearInterval(llp);return;}lel.textContent=lmsgs[lmi];},310);
+window.addEventListener('load',()=>setTimeout(()=>{const ld=document.getElementById('loading');ld.classList.add('hidden');setTimeout(()=>ld.remove(),700);},1900));
+</script>
+
+<!-- Core scripts loaded in dependency order -->
+<script src="js/engine.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/leaderboard.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/sandbox.js"></script>
+<script src="js/main.js"></script>
+
+</body>
+</html>
